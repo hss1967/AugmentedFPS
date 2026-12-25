@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1a279fa9c0dbc3469eaf4e35bdf8e10, type: 3}
+  m_Name: Aug_QuickdrawRapid
+  m_EditorClassIdentifier: 
+  augmentType: 5
+  displayName: "\uD035\uB4DC\uB85C\uC6B0 & \uC18D\uC0AC (RAPID)"
+  badgeCode: QDR
+  description: "\uC5F0\uC0AC\uB825 +20%, \uC870\uC900(ADS) \uC18D\uB3C4 +40%,\n\uC7AC\uC7A5\uC804
+    \uC2DC\uAC04 -20% \uBE68\uB77C\uC9D1\uB2C8\uB2E4."
+  accentColor: {r: 0.16078432, g: 0.7137255, b: 0.9647059, a: 1}

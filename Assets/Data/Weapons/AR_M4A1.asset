@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 899d2ad4943f5494293b576d310a46c6, type: 3}
+  m_Name: AR_M4A1
+  m_EditorClassIdentifier: 
+  weaponName: M4A1 Tactical
+  category: 0
+  shortTag: AR
+  description: "\uC62C\uB77C\uC6B4\uB354 \uB3CC\uACA9\uC18C\uCD1D \xB7 \uC548\uC815\uC801
+    \uBC18\uB3D9 & \uC911\uAC70\uB9AC \uAD50\uC804"
+  fireMode: 0
+  damage: 27
+  headshotMultiplier: 1.65
+  fireRateRpm: 700
+  magazineSize: 30
+  reloadTime: 1.7
+  pelletsPerShot: 1
+  range: 95
+  hipSpreadDeg: 2.4
+  adsSpreadDeg: 0.22
+  adsFov: 54
+  adsSpeed: 12
+  moveSpeedMultiplier: 1
+  useSniperScopeOverlay: 0
+  recoilPitch: 1.25
+  recoilYaw: 0.42
+  recoilKickback: 0.055
+  customGunPrefab: {fileID: 919132149155446097, guid: 96f7d4d219efa7c4f9a44a99d916655b, type: 3}
+  customGunMaterial: {fileID: 2100000, guid: aaaf0cf2c71ce0d41a1ab365dcb1cdd5, type: 2}
+  customGunEulerOffset: {x: 0, y: 0, z: 0}
+  customGunTargetLength: 0.84
+  hideSubmeshNames:
+  - derjat_low
+  - pritzel_low
+  muzzleHeightRatio: 0.72
+  customOpticPrefab: {fileID: 919132149155446097, guid: 575b6aa7dd11f954e985266897aadfd2, type: 3}
+  customOpticTargetLength: 0.095
+  customOpticEulerOffset: {x: 0, y: 180, z: 0}
+  customOpticRailOffset: {x: 0, y: -0.045, z: 0.01}
+  customEyeReliefZ: 0.21
+  bodyScale: {x: 0.08, y: 0.11, z: 0.48}
+  barrelScale: {x: 0.032, y: 0.032, z: 0.34}
+  magScale: {x: 0.044, y: 0.16, z: 0.082}
+  hasTopScope: 0
+  hasDrumMag: 0
+  hipOffset: {x: 0.2, y: -0.18, z: 0.34}
+  adsOffset: {x: 0, y: -0.145, z: 0.34}

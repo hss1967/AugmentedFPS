@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 899d2ad4943f5494293b576d310a46c6, type: 3}
+  m_Name: SG_M870
+  m_EditorClassIdentifier: 
+  weaponName: M870 Breacher
+  category: 2
+  shortTag: SG
+  description: "8\uBC1C \uC0B0\uD0C4 \uD3ED\uBC1C \uD654\uB825 \xB7 \uADFC\uAC70\uB9AC
+    \uC6D0\uC0F7 & \uB3C4\uD0C4 \uC2DC\uB108\uC9C0"
+  fireMode: 1
+  damage: 17
+  headshotMultiplier: 1.35
+  fireRateRpm: 84
+  magazineSize: 6
+  reloadTime: 1.95
+  pelletsPerShot: 8
+  range: 38
+  hipSpreadDeg: 5.4
+  adsSpreadDeg: 2.8
+  adsFov: 62
+  adsSpeed: 13
+  moveSpeedMultiplier: 1.05
+  useSniperScopeOverlay: 0
+  recoilPitch: 4.2
+  recoilYaw: 1.1
+  recoilKickback: 0.12
+  customGunPrefab: {fileID: 919132149155446097, guid: 05b59f6c6b3a80149a5d27decc54c73e, type: 3}
+  customGunMaterial: {fileID: 0}
+  customGunEulerOffset: {x: -90, y: 180, z: 0}
+  customGunTargetLength: 0.94
+  hideSubmeshNames: []
+  muzzleHeightRatio: 0.78
+  customOpticPrefab: {fileID: 919132149155446097, guid: 575b6aa7dd11f954e985266897aadfd2, type: 3}
+  customOpticTargetLength: 0.09
+  customOpticEulerOffset: {x: 0, y: 180, z: 0}
+  customOpticRailOffset: {x: 0, y: -0.022, z: -0.04}
+  customEyeReliefZ: 0.21
+  bodyScale: {x: 0.088, y: 0.115, z: 0.42}
+  barrelScale: {x: 0.042, y: 0.042, z: 0.44}
+  magScale: {x: 0.04, y: 0.04, z: 0.04}
+  hasTopScope: 0
+  hasDrumMag: 0
+  hipOffset: {x: 0.21, y: -0.18, z: 0.36}
+  adsOffset: {x: 0, y: -0.15, z: 0.34}

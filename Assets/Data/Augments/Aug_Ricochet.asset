@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1a279fa9c0dbc3469eaf4e35bdf8e10, type: 3}
+  m_Name: Aug_Ricochet
+  m_EditorClassIdentifier: 
+  augmentType: 0
+  displayName: "\uB3C4\uD0C4 \uD0C4\uD658 (RICOCHET)"
+  badgeCode: RIC
+  description: "\uD0C4\uD658\uC774 \uBCBD\uC5D0 +2\uD68C \uD295\uAE41\uB2C8\uB2E4.\n\uBCBD\uC5D0
+    \uD295\uAE38 \uB54C\uB9C8\uB2E4 \uD53C\uD574\uB7C9\uC774 +25% \uC99D\uD3ED\uB429\uB2C8\uB2E4."
+  accentColor: {r: 1, g: 0.7019608, b: 0, a: 1}

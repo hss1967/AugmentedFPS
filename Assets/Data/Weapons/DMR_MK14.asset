@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 899d2ad4943f5494293b576d310a46c6, type: 3}
+  m_Name: DMR_MK14
+  m_EditorClassIdentifier: 
+  weaponName: MK14 EBR
+  category: 4
+  shortTag: DMR
+  description: "\uBC18\uC790\uB3D9 \uC815\uBC00 \uC9C0\uC815\uC0AC\uC218\uC18C\uCD1D
+    \xB7 \uB192\uC740 \uB2E8\uBC1C \uD53C\uD574 & \uC911\uBC30\uC728"
+  fireMode: 1
+  damage: 48
+  headshotMultiplier: 2
+  fireRateRpm: 310
+  magazineSize: 15
+  reloadTime: 1.85
+  pelletsPerShot: 1
+  range: 120
+  hipSpreadDeg: 3.2
+  adsSpreadDeg: 0.08
+  adsFov: 38
+  adsSpeed: 10.5
+  moveSpeedMultiplier: 0.96
+  useSniperScopeOverlay: 0
+  recoilPitch: 2.3
+  recoilYaw: 0.5
+  recoilKickback: 0.085
+  customGunPrefab: {fileID: 0}
+  customGunMaterial: {fileID: 0}
+  customGunEulerOffset: {x: 0, y: 0, z: 0}
+  customGunTargetLength: 0.85
+  hideSubmeshNames: []
+  muzzleHeightRatio: 0.68
+  customOpticPrefab: {fileID: 0}
+  customOpticTargetLength: 0.095
+  customOpticEulerOffset: {x: 0, y: 0, z: 0}
+  customOpticRailOffset: {x: 0, y: 0, z: -0.04}
+  customEyeReliefZ: 0.23
+  bodyScale: {x: 0.078, y: 0.105, z: 0.56}
+  barrelScale: {x: 0.03, y: 0.03, z: 0.48}
+  magScale: {x: 0.042, y: 0.13, z: 0.095}
+  hasTopScope: 1
+  hasDrumMag: 0
+  hipOffset: {x: 0.24, y: -0.21, z: 0.48}
+  adsOffset: {x: 0, y: -0.148, z: 0.32}
