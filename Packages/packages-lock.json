@@ -33,13 +33,6 @@
       },
       "hash": "0b89e8b3ccde4ed4ac9dbde77ba47a78e664584a"
     },
-    "com.firstgeargames.fishysteamworks": {
-      "version": "https://github.com/FirstGearGames/FishySteamworks.git",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "96c0c4cd213b4e61e331a149d2b453e8c7eee0bd"
-    },
     "com.rlabrecque.steamworks.net": {
       "version": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net",
       "depth": 0,

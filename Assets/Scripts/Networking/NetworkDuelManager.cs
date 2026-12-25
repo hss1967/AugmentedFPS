@@ -52,8 +52,9 @@ namespace AugmentedFPS.Networking
         public readonly SyncVar<bool> ClientDraftReady = new SyncVar<bool>(false);
 
         public OnlineMatchState State => (OnlineMatchState)NetStateInt.Value;
-        public bool IsOnlineActive => IsClientStarted || IsServerStarted;
+        public bool IsOnlineActive => IsSpawned && NetworkManager != null && (IsClientStarted || IsServerStarted);
 
+        public static event Action<NetworkDuelManager> OnInstanceSpawned;
         public List<AugmentData> LocalDraftChoices { get; } = new List<AugmentData>();
         public event Action<OnlineMatchState> OnOnlineStateChanged;
         public event Action OnOnlineDataChanged;
@@ -121,6 +122,8 @@ namespace AugmentedFPS.Networking
         public override void OnStartClient()
         {
             base.OnStartClient();
+            Instance = this;
+            OnInstanceSpawned?.Invoke(this);
             SetOfflineActorsActive(false);
 
             if (RoundManager.Instance != null)

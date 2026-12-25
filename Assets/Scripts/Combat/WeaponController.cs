@@ -139,8 +139,28 @@ namespace AugmentedFPS.Combat
             kickPitch = 0f;
             kickRoll = 0f;
             swayOffset = Vector2.zero;
+            swayRoll = 0f;
+            sprintBlend = 0f;
             muzzleFlashTimer = 0f;
             if (muzzleFlashLight != null) muzzleFlashLight.enabled = false;
+            if (isLocalPlayer && viewModelRoot != null && CurrentWeapon != null)
+            {
+                viewModelRoot.SetActive(true);
+                viewModelRoot.transform.localPosition = CurrentWeapon.hipOffset;
+                viewModelRoot.transform.localRotation = Quaternion.identity;
+            }
+        }
+
+        /// <summary>
+        /// Keeps the 1st-person viewmodel in a clean resting hip-fire pose during pre-round countdowns
+        /// (when movement/firing controls are locked so TickWeapon is not running).
+        /// </summary>
+        public void UpdateIdlePose(float dt)
+        {
+            if (!isLocalPlayer || viewModelRoot == null || CurrentWeapon == null) return;
+            adsRawBlend = 0f;
+            AdsBlend = 0f;
+            UpdateViewModelTransform(dt, false, false, 0f, Vector2.zero);
         }
 
         public void NotifySlideStarted()
@@ -446,6 +466,8 @@ namespace AugmentedFPS.Combat
             viewModelRoot = new GameObject($"VM_{weapon.shortTag}");
             viewModelRoot.transform.SetParent(viewModelMount, false);
             BuildWeaponVisualInternal(weapon, optic, attachRuntimeMuzzleVfx: true);
+            viewModelRoot.transform.localPosition = weapon.hipOffset;
+            viewModelRoot.transform.localRotation = Quaternion.identity;
         }
 
         private void BuildWeaponVisualInternal(WeaponData weapon, OpticType optic, bool attachRuntimeMuzzleVfx)
@@ -1036,22 +1058,22 @@ namespace AugmentedFPS.Combat
 
             if (sightDotRedMat == null)
             {
-                sightDotRedMat = new Material(Shader.Find("Unlit/Color")) { name = "VM_SightRedDot" };
+                sightDotRedMat = new Material(GamePalette.FindSafeShader("Unlit/Color")) { name = "VM_SightRedDot" };
                 sightDotRedMat.color = GamePalette.EnemyTeam;
             }
             if (sightDotTritiumMat == null)
             {
-                sightDotTritiumMat = new Material(Shader.Find("Unlit/Color")) { name = "VM_SightTritium" };
+                sightDotTritiumMat = new Material(GamePalette.FindSafeShader("Unlit/Color")) { name = "VM_SightTritium" };
                 sightDotTritiumMat.color = GamePalette.HealthGood;
             }
             if (sightGlassMat == null)
             {
-                sightGlassMat = new Material(Shader.Find("Sprites/Default")) { name = "VM_SightGlass" };
+                sightGlassMat = new Material(GamePalette.FindSafeShader("Sprites/Default")) { name = "VM_SightGlass" };
                 sightGlassMat.color = new Color(1f, 1f, 1f, 0f);
             }
             if (eotechReticleMat == null)
             {
-                eotechReticleMat = new Material(Shader.Find("Sprites/Default")) { name = "VM_EotechReticle" };
+                eotechReticleMat = new Material(GamePalette.FindSafeShader("Sprites/Default")) { name = "VM_EotechReticle" };
                 eotechReticleMat.mainTexture = CreateEotechReticleTexture(512);
                 eotechReticleMat.color = Color.white;
             }

@@ -169,12 +169,31 @@ namespace AugmentedFPS.UI
 
             if (SteamLobbyManager.Instance != null)
                 SteamLobbyManager.Instance.OnStatusChanged += RefreshMultiplayerStatus;
+            NetworkDuelManager.OnInstanceSpawned += BindNetworkDuelManager;
             if (NetworkDuelManager.Instance != null)
-            {
-                NetworkDuelManager.Instance.OnOnlineStateChanged += HandleOnlineStateChanged;
-                NetworkDuelManager.Instance.OnOnlineDataChanged += RefreshOnlineMatchData;
-            }
+                BindNetworkDuelManager(NetworkDuelManager.Instance);
             RefreshMultiplayerStatus();
+        }
+
+        private NetworkDuelManager boundDuelManager;
+
+        private void BindNetworkDuelManager(NetworkDuelManager dm)
+        {
+            if (dm == null || dm == boundDuelManager) return;
+            UnbindNetworkDuelManager();
+            boundDuelManager = dm;
+            boundDuelManager.OnOnlineStateChanged += HandleOnlineStateChanged;
+            boundDuelManager.OnOnlineDataChanged += RefreshOnlineMatchData;
+        }
+
+        private void UnbindNetworkDuelManager()
+        {
+            if (boundDuelManager != null)
+            {
+                boundDuelManager.OnOnlineStateChanged -= HandleOnlineStateChanged;
+                boundDuelManager.OnOnlineDataChanged -= RefreshOnlineMatchData;
+                boundDuelManager = null;
+            }
         }
 
         private void OnDestroy()
@@ -190,11 +209,8 @@ namespace AugmentedFPS.UI
             if (playerHealth != null) playerHealth.OnDamaged -= HandlePlayerDamaged;
             if (SteamLobbyManager.Instance != null)
                 SteamLobbyManager.Instance.OnStatusChanged -= RefreshMultiplayerStatus;
-            if (NetworkDuelManager.Instance != null)
-            {
-                NetworkDuelManager.Instance.OnOnlineStateChanged -= HandleOnlineStateChanged;
-                NetworkDuelManager.Instance.OnOnlineDataChanged -= RefreshOnlineMatchData;
-            }
+            NetworkDuelManager.OnInstanceSpawned -= BindNetworkDuelManager;
+            UnbindNetworkDuelManager();
             UnbindLocalNetPlayer();
         }
 
@@ -829,7 +845,7 @@ namespace AugmentedFPS.UI
             GameObject healthBox = CreatePanel(combatPanel.transform, "HealthBox", GamePalette.PanelBg);
             SetRect(healthBox.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(215f, 82f), new Vector2(360f, 108f));
 
-            healthNumberText = CreateText(healthBox.transform, "HealthNum", "100", 36, FontStyle.Bold, GamePalette.TextLight, TextAnchor.MiddleLeft);
+            healthNumberText = CreateText(healthBox.transform, "HealthNum", "200", 36, FontStyle.Bold, GamePalette.TextLight, TextAnchor.MiddleLeft);
             SetRect(healthNumberText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(88f, -28f), new Vector2(140f, 44f));
 
             slideBuffText = CreateText(healthBox.transform, "SlideBuff", "OVERCHARGE", 15, FontStyle.Bold, GamePalette.AccentBright, TextAnchor.MiddleRight);

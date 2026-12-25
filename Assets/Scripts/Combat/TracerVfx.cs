@@ -22,7 +22,7 @@ namespace AugmentedFPS.Combat
         {
             if (cachedLineMat == null)
             {
-                Shader s = Shader.Find("Sprites/Default");
+                Shader s = GamePalette.FindSafeShader("Sprites/Default");
                 cachedLineMat = new Material(s);
             }
             return cachedLineMat;
@@ -32,7 +32,7 @@ namespace AugmentedFPS.Combat
         {
             if (cachedSparkMat == null)
             {
-                Shader s = Shader.Find("Unlit/Color");
+                Shader s = GamePalette.FindSafeShader("Unlit/Color");
                 cachedSparkMat = new Material(s);
             }
             return cachedSparkMat;
@@ -96,7 +96,7 @@ namespace AugmentedFPS.Combat
             sphere.transform.localScale = Vector3.one * 0.3f;
 
             Renderer r = sphere.GetComponent<Renderer>();
-            Material m = new Material(Shader.Find("Sprites/Default"));
+            Material m = new Material(GamePalette.FindSafeShader("Sprites/Default"));
             m.color = new Color(GamePalette.Accent.r, GamePalette.Accent.g, GamePalette.Accent.b, 0.65f);
             r.material = m;
 

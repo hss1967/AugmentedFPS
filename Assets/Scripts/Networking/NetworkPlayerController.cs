@@ -111,6 +111,7 @@ namespace AugmentedFPS.Networking
         private bool queuedJump;
         private bool queuedSlide;
         private bool adsToggleActive;
+        private bool crouchToggleActive;
 
         // Local 1st-person look & camera feel
         private float localYaw;
@@ -267,12 +268,37 @@ namespace AugmentedFPS.Networking
             if (!ControlsEnabled.Value || SyncedHealth.Value <= 0f)
             {
                 NormalizedMoveSpeed = 0f;
+                if (weaponController != null && SyncedHealth.Value > 0f)
+                    weaponController.UpdateIdlePose(dt);
                 return;
             }
 
             // Capture one-time inputs cleanly for the next 60Hz tick
-            if (Input.GetKeyDown(KeyCode.Space)) queuedJump = true;
-            if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.LeftControl)) queuedSlide = true;
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                queuedJump = true;
+                crouchToggleActive = false;
+            }
+            if (Input.GetKey(KeyCode.LeftShift) && Input.GetAxisRaw("Vertical") > 0.2f && !EvaluateWantAds() && !IsSliding)
+            {
+                crouchToggleActive = false;
+            }
+            if (Input.GetKeyDown(KeyCode.C))
+            {
+                if (simIsSprinting && cc.isGrounded && simSlideCooldown <= 0f && !IsSliding)
+                {
+                    queuedSlide = true;
+                    crouchToggleActive = false;
+                }
+                else if (!IsSliding)
+                {
+                    crouchToggleActive = !crouchToggleActive;
+                }
+            }
+            if (Input.GetKeyDown(KeyCode.LeftControl))
+            {
+                queuedSlide = true;
+            }
 
             HandleOwnerLookAndWeapon(dt);
         }
@@ -330,19 +356,19 @@ namespace AugmentedFPS.Networking
 
             if (weaponController != null && playerCamera != null)
             {
+                if (wantReload) weaponController.StartReload();
                 weaponController.TickWeapon(
                     dt,
                     wantFire,
                     wantAds,
-                    wantReload,
+                    wantHoldBreath,
                     simIsSprinting,
                     IsSliding,
                     NormalizedMoveSpeed,
                     frameLookDelta,
                     playerCamera.transform.position,
                     playerCamera.transform.forward,
-                    out Vector2 recoilKick,
-                    wantHoldBreath);
+                    out Vector2 recoilKick);
 
                 if (recoilKick.sqrMagnitude > 0.0001f)
                 {
@@ -392,7 +418,7 @@ namespace AugmentedFPS.Networking
                 Pitch = localPitch,
                 Sprint = canMove && Input.GetKey(KeyCode.LeftShift),
                 Ads = canMove && EvaluateWantAds(),
-                Crouch = canMove && (Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl)),
+                Crouch = canMove && (crouchToggleActive || Input.GetKey(KeyCode.LeftControl)),
                 Jump = canMove && queuedJump,
                 Slide = canMove && queuedSlide
             };
@@ -455,7 +481,7 @@ namespace AugmentedFPS.Networking
                 simSlideDir = wishDir.normalized;
                 if (IsOwner && state.ContainsTicked())
                 {
-                    if (weaponController != null) weaponController.NotifySlideStarted(mods);
+                    if (weaponController != null) weaponController.NotifySlideStarted();
                     if (GameAudio.Instance != null) GameAudio.Instance.PlaySlide();
                 }
             }
@@ -675,6 +701,7 @@ namespace AugmentedFPS.Networking
             simIsCrouching = false;
             simIsSprinting = false;
             adsToggleActive = false;
+            crouchToggleActive = false;
             queuedJump = false;
             queuedSlide = false;
         }

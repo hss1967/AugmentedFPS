@@ -42,9 +42,22 @@ namespace AugmentedFPS.Core
             return Color.magenta;
         }
 
+        public static Shader FindSafeShader(string preferred)
+        {
+            Shader s = !string.IsNullOrEmpty(preferred) ? Shader.Find(preferred) : null;
+            if (s != null) return s;
+            s = Shader.Find("Sprites/Default");
+            if (s != null) return s;
+            s = Shader.Find("UI/Default");
+            if (s != null) return s;
+            s = Shader.Find("Standard");
+            if (s != null) return s;
+            return Shader.Find("Hidden/InternalErrorShader");
+        }
+
         public static Material CreateStandardMaterial(string name, Color color, float metallic = 0.1f, float smoothness = 0.35f, Color? emission = null)
         {
-            Shader shader = Shader.Find("Standard");
+            Shader shader = FindSafeShader("Standard");
             Material mat = new Material(shader)
             {
                 name = name,

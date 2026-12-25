@@ -61,6 +61,7 @@ namespace AugmentedFPS.Player
         private float slideCooldownTimer;
         private Vector3 slideDirection;
         private bool adsToggleActive;
+        private bool crouchToggleActive;
         private float stepDistanceAccum;
 
         private const float StandingHeight = 1.8f;
@@ -111,6 +112,7 @@ namespace AugmentedFPS.Player
             slideTimer = 0f;
             slideCooldownTimer = 0f;
             adsToggleActive = false;
+            crouchToggleActive = false;
             IsCrouching = false;
             IsSprinting = false;
             cc.height = StandingHeight;
@@ -136,6 +138,8 @@ namespace AugmentedFPS.Player
             if (!ControlsEnabled || (healthComponent != null && !healthComponent.IsAlive))
             {
                 NormalizedMoveSpeed = 0f;
+                if (weaponController != null && (healthComponent == null || healthComponent.IsAlive))
+                    weaponController.UpdateIdlePose(Time.deltaTime);
                 return;
             }
 
@@ -208,11 +212,19 @@ namespace AugmentedFPS.Player
 
             bool wantAds = EvaluateWantAds();
             bool wantSprint = Input.GetKey(KeyCode.LeftShift) && inputZ > 0.2f && !wantAds && !IsSliding;
-            if (wantSprint) adsToggleActive = false;
-            bool crouchPressed = Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.LeftControl);
-            bool crouchHeld = Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
+            if (wantSprint)
+            {
+                adsToggleActive = false;
+                crouchToggleActive = false; // Sprint-to-stand (CoD feel)
+            }
+
+            bool cDown = Input.GetKeyDown(KeyCode.C);
+            bool ctrlDown = Input.GetKeyDown(KeyCode.LeftControl);
+            bool crouchPressed = cDown || ctrlDown;
+            bool ctrlHeld = Input.GetKey(KeyCode.LeftControl);
 
             // Trigger tactical slide when pressing crouch during sprint
+            bool startedSlide = false;
             if (crouchPressed && grounded && IsSprinting && slideCooldownTimer <= 0f && !IsSliding)
             {
                 slideTimer = slideDuration;
@@ -220,9 +232,15 @@ namespace AugmentedFPS.Player
                 slideDirection = wishDir.sqrMagnitude > 0.05f ? wishDir : transform.forward;
                 IsSprinting = false;
                 IsCrouching = true;
+                crouchToggleActive = false;
+                startedSlide = true;
 
                 if (GameAudio.Instance != null) GameAudio.Instance.PlaySlide();
                 if (weaponController != null) weaponController.NotifySlideStarted();
+            }
+            else if (cDown && !IsSliding)
+            {
+                crouchToggleActive = !crouchToggleActive;
             }
 
             if (IsSliding)
@@ -237,12 +255,13 @@ namespace AugmentedFPS.Player
                 {
                     slideTimer = 0f;
                     IsCrouching = false;
+                    crouchToggleActive = false;
                     velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
                 }
             }
-            else
+            else if (!startedSlide)
             {
-                IsCrouching = crouchHeld;
+                IsCrouching = crouchToggleActive || ctrlHeld;
                 IsSprinting = wantSprint && !IsCrouching;
 
                 float targetSpeed = IsCrouching ? crouchSpeed : (IsSprinting ? sprintSpeed : walkSpeed);
@@ -258,6 +277,7 @@ namespace AugmentedFPS.Player
                 if (grounded && Input.GetButtonDown("Jump"))
                 {
                     IsCrouching = false;
+                    crouchToggleActive = false;
                     velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
                 }
             }

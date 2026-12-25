@@ -67,11 +67,11 @@ namespace AugmentedFPS.Editor
                     }
                 }
 
-                // 2. Auto-upgrade SampleScene once with 200 HP, 3-Lane 2F map, and FishNet + FishySteamworks Steam 1v1 multiplayer
+                // 2. Auto-upgrade SampleScene once with 200 HP, 3-Lane 2F map, and prefab-spawned NetworkDuelManager
                 string sceneText = File.Exists(ScenePath) ? File.ReadAllText(ScenePath) : string.Empty;
                 bool needsSceneUpgrade = string.IsNullOrEmpty(sceneText)
                     || !sceneText.Contains("Arena_Overpass3Lane")
-                    || !sceneText.Contains("NetworkDuelManager");
+                    || !File.Exists("Assets/Prefabs/NetworkDuelManagerPrefab.prefab");
                 if (needsSceneUpgrade)
                 {
                     if (File.Exists($"{AugmentsDir}/Aug_Explosive.asset"))
@@ -468,7 +468,19 @@ namespace AugmentedFPS.Editor
 
         private static void BuildFishNetMultiplayerObjects(NetworkObject netPlayerPrefab)
         {
-            // 1. Spawnable Prefabs collection asset for FishNet NetworkManager
+            // 1. Create NetworkDuelManager as a Network Prefab (avoids scene-ID reserialization errors!)
+            const string duelPrefabPath = "Assets/Prefabs/NetworkDuelManagerPrefab.prefab";
+            GameObject duelTemp = new GameObject("NetworkDuelManagerPrefab");
+            duelTemp.AddComponent<NetworkObject>();
+            NetworkDuelManager duelMgr = duelTemp.AddComponent<NetworkDuelManager>();
+            duelMgr.playerPrefab = netPlayerPrefab;
+            duelMgr.winsRequired = 5;
+            duelMgr.countdownDuration = 3f;
+            GameObject savedDuelPrefab = PrefabUtility.SaveAsPrefabAsset(duelTemp, duelPrefabPath);
+            Object.DestroyImmediate(duelTemp);
+            NetworkObject duelMgrPrefabNob = savedDuelPrefab.GetComponent<NetworkObject>();
+
+            // 2. Spawnable Prefabs collection asset for FishNet NetworkManager
             const string prefabsAssetPath = "Assets/Data/NetworkSpawnablePrefabs.asset";
             SinglePrefabObjects spawnables = AssetDatabase.LoadAssetAtPath<SinglePrefabObjects>(prefabsAssetPath);
             if (spawnables == null)
@@ -479,9 +491,11 @@ namespace AugmentedFPS.Editor
             spawnables.Clear();
             if (netPlayerPrefab != null)
                 spawnables.AddObject(netPlayerPrefab, checkForDuplicates: true, initializeAdded: false);
+            if (duelMgrPrefabNob != null)
+                spawnables.AddObject(duelMgrPrefabNob, checkForDuplicates: true, initializeAdded: false);
             EditorUtility.SetDirty(spawnables);
 
-            // 2. NetworkManager object (NO NetworkObject allowed on NetworkManager per FishNet!)
+            // 3. NetworkManager object (NO NetworkObject allowed on NetworkManager per FishNet!)
             GameObject nmObj = new GameObject("NetworkManager");
             NetworkManager nm = nmObj.AddComponent<NetworkManager>();
             nm.SpawnablePrefabs = spawnables;
@@ -532,14 +546,7 @@ namespace AugmentedFPS.Editor
             lobbyMgr.multipass = multipass;
             lobbyMgr.steamTransport = steamTr;
             lobbyMgr.tugboatTransport = tugboatTr;
-
-            // 3. Dedicated Scene NetworkObject for 1v1 Match State Machine
-            GameObject duelObj = new GameObject("NetworkDuelManager");
-            duelObj.AddComponent<NetworkObject>();
-            NetworkDuelManager duelMgr = duelObj.AddComponent<NetworkDuelManager>();
-            duelMgr.playerPrefab = netPlayerPrefab;
-            duelMgr.winsRequired = 5;
-            duelMgr.countdownDuration = 3f;
+            lobbyMgr.duelManagerPrefab = duelMgrPrefabNob;
         }
 
         private static void ConfigureImportedArtTextures()

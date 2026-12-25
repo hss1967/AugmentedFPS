@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using FishNet.Managing;
 using FishNet.Transporting;
 using FishNet.Transporting.Multipass;
@@ -22,6 +23,7 @@ namespace AugmentedFPS.Networking
         public Multipass multipass;
         public FishySteamworks.FishySteamworks steamTransport;
         public Tugboat tugboatTransport;
+        public FishNet.Object.NetworkObject duelManagerPrefab;
 
         public bool IsSteamInitialized { get; private set; }
         public string LocalSteamName { get; private set; } = "PLAYER";
@@ -95,10 +97,14 @@ namespace AugmentedFPS.Networking
             }
         }
 
-        private void TryInitializeSteam()
+        public void TryInitializeSteam()
         {
+            if (IsSteamInitialized) return;
             try
             {
+                // Ensure Steamworks knows Test AppID 480 (Spacewar) even in standalone builds without manual copy
+                EnsureSteamAppIdAvailable("480");
+
                 if (!Packsize.Test())
                     Debug.LogWarning("[SteamLobbyManager] Steamworks Packsize test mismatch.");
 
@@ -120,8 +126,8 @@ namespace AugmentedFPS.Networking
                 {
                     IsSteamInitialized = false;
                     LocalSteamName = "LOCAL_PLAYER";
-                    SetStatus("Steam 미실행 — Steam 켜기 또는 LAN 테스트 가능");
-                    Debug.LogWarning("[SteamLobbyManager] SteamAPI.Init() returned false. Start Steam client (AppID 480) for Steam Relay, or use LAN mode.");
+                    SetStatus("Steam 연결 실패 — 스팀 로그인 확인 또는 LAN 테스트 사용");
+                    Debug.LogWarning("[SteamLobbyManager] SteamAPI.Init() returned false. Ensure Steam is logged in and steam_appid.txt (480) is next to the .exe.");
                 }
             }
             catch (Exception ex)
@@ -131,6 +137,28 @@ namespace AugmentedFPS.Networking
                 SetStatus("Steam 초기화 불가 — LAN 테스트 모드 사용 가능");
                 Debug.LogWarning($"[SteamLobbyManager] Steam init exception: {ex.Message}");
             }
+        }
+
+        private static void EnsureSteamAppIdAvailable(string appId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamAppId")))
+                    Environment.SetEnvironmentVariable("SteamAppId", appId);
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SteamGameId")))
+                    Environment.SetEnvironmentVariable("SteamGameId", appId);
+
+#if !UNITY_EDITOR
+                string exeDir = Directory.GetParent(Application.dataPath)?.FullName;
+                if (!string.IsNullOrEmpty(exeDir))
+                {
+                    string appIdPath = Path.Combine(exeDir, "steam_appid.txt");
+                    if (!File.Exists(appIdPath))
+                        File.WriteAllText(appIdPath, appId + "\n");
+                }
+#endif
+            }
+            catch { }
         }
 
         // ------------------------------------------------------------------
@@ -364,7 +392,15 @@ namespace AugmentedFPS.Networking
 
         private void HandleServerConnectionState(ServerConnectionStateArgs args)
         {
-            if (args.ConnectionState == LocalConnectionState.Stopped)
+            if (args.ConnectionState == LocalConnectionState.Started)
+            {
+                if (NetworkDuelManager.Instance == null && duelManagerPrefab != null && networkManager != null)
+                {
+                    FishNet.Object.NetworkObject nob = Instantiate(duelManagerPrefab);
+                    networkManager.ServerManager.Spawn(nob);
+                }
+            }
+            else if (args.ConnectionState == LocalConnectionState.Stopped)
             {
                 LeaveLobbyInternal();
             }

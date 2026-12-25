@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4489d77032a81ef42b0067acf2737d4d, type: 3}
+  m_Name: NetworkSpawnablePrefabs
+  m_EditorClassIdentifier: 
+  _prefabs:
+  - {fileID: 1273790028625626095, guid: 45741a427be557249ae54318931c862e, type: 3}
+  - {fileID: 329763605945127654, guid: 63b0898cc86c2974e9d9721ad7c81c20, type: 3}
