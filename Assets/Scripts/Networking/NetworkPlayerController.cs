@@ -124,8 +124,14 @@ namespace AugmentedFPS.Networking
         private float stepAccum;
         private float hitFlashTimer;
 
-        // Remote visual interpolation
+        // Remote visual interpolation (for non-owner observers, e.g. Client watching Host)
         private float remotePitch;
+        private Vector3 remoteTargetPos;
+        private float remoteTargetYaw;
+        private bool hasRemotePose;
+        private bool remoteCrouched;
+        private float remoteHorizSpeed;
+        private bool remoteSprinting;
         private Renderer[] thirdPersonRenderers;
         private Color[] originalThirdPersonColors;
 
@@ -241,6 +247,15 @@ namespace AugmentedFPS.Networking
             foreach (Hitbox hb in GetComponentsInChildren<Hitbox>(true))
                 hb.gameObject.SetActive(!owner);
 
+            // Non-owner client observer (e.g. Client watching Host) uses smooth server pose snapshots
+            if (!owner && !IsServerStarted)
+            {
+                if (cc != null) cc.enabled = false;
+                remoteTargetPos = transform.position;
+                remoteTargetYaw = transform.eulerAngles.y;
+                hasRemotePose = true;
+            }
+
             if (weaponController != null)
             {
                 weaponController.isLocalPlayer = owner;
@@ -260,6 +275,41 @@ namespace AugmentedFPS.Networking
 
             if (!IsOwner)
             {
+                if (!IsServerStarted && hasRemotePose)
+                {
+                    // Smoothly interpolate Host / remote player pose on non-owner clients
+                    float dist = Vector3.Distance(transform.position, remoteTargetPos);
+                    if (dist > 6f)
+                        transform.position = remoteTargetPos;
+                    else
+                        transform.position = Vector3.Lerp(transform.position, remoteTargetPos, 1f - Mathf.Exp(-24f * dt));
+
+                    Quaternion targetRot = Quaternion.Euler(0f, remoteTargetYaw, 0f);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 1f - Mathf.Exp(-24f * dt));
+
+                    // Remote 3D spatialized footsteps
+                    if (remoteHorizSpeed > 0.8f && SyncedHealth.Value > 0f)
+                    {
+                        stepAccum += remoteHorizSpeed * dt;
+                        float stride = remoteSprinting ? 2.45f : (remoteCrouched ? 1.55f : 1.95f);
+                        if (stepAccum >= stride)
+                        {
+                            stepAccum -= stride;
+                            if (GameAudio.Instance != null)
+                                GameAudio.Instance.PlayFootstep(transform.position, remoteSprinting, false, remoteCrouched);
+                        }
+                    }
+                }
+
+                // Visually lower 3rd-person soldier model when enemy crouches or slides
+                if (thirdPersonVisuals != null)
+                {
+                    bool crouchedNow = IsServerStarted ? (simIsCrouching || simSlideTimer > 0f) : remoteCrouched;
+                    Vector3 s = thirdPersonVisuals.transform.localScale;
+                    s.y = Mathf.Lerp(s.y, crouchedNow ? 0.68f : 1f, dt * 14f);
+                    thirdPersonVisuals.transform.localScale = s;
+                }
+
                 if (cameraPivot != null)
                     cameraPivot.localRotation = Quaternion.Euler(remotePitch, 0f, 0f);
                 return;
@@ -395,15 +445,51 @@ namespace AugmentedFPS.Networking
         // ------------------------------------------------------------------
         protected override void TimeManager_OnTick()
         {
+            // Non-owner clients receive smooth authoritative server poses via ObserversSyncRemotePose
+            if (!IsOwner && !IsServerStarted) return;
+
             PerformReplicate(BuildMoveInput());
 
-            if (IsServerStarted && lagHistory != null)
-                lagHistory.RecordTick(TimeManager.LocalTick);
+            if (IsServerStarted)
+            {
+                if (lagHistory != null)
+                    lagHistory.RecordTick(TimeManager.LocalTick);
+
+                // Broadcast authoritative pose to non-owner clients (fixes Host frozen on Client!)
+                ObserversSyncRemotePose(
+                    transform.position,
+                    transform.eulerAngles.y,
+                    IsOwner ? localPitch : remotePitch,
+                    simIsCrouching || simSlideTimer > 0f,
+                    NormalizedMoveSpeed * sprintSpeed,
+                    simIsSprinting,
+                    Channel.Unreliable);
+            }
         }
 
         protected override void TimeManager_OnPostTick()
         {
+            if (!IsOwner && !IsServerStarted) return;
             CreateReconcile();
+        }
+
+        [ObserversRpc(ExcludeOwner = true, ExcludeServer = true)]
+        private void ObserversSyncRemotePose(
+            Vector3 pos,
+            float yaw,
+            float pitch,
+            bool crouched,
+            float horizSpeed,
+            bool sprinting,
+            Channel channel = Channel.Unreliable)
+        {
+            remoteTargetPos = pos;
+            remoteTargetYaw = yaw;
+            remotePitch = pitch;
+            remoteCrouched = crouched;
+            remoteHorizSpeed = horizSpeed;
+            remoteSprinting = sprinting;
+            hasRemotePose = true;
         }
 
         private MoveReplicateData BuildMoveInput()
@@ -684,12 +770,23 @@ namespace AugmentedFPS.Networking
 
         private void ApplyTeleportLocal(Vector3 spawnPos, Quaternion spawnRot)
         {
-            cc.enabled = false;
+            bool shouldEnableCc = IsOwner || IsServerStarted;
+            if (cc != null) cc.enabled = false;
             transform.position = spawnPos;
             transform.rotation = Quaternion.Euler(0f, spawnRot.eulerAngles.y, 0f);
-            cc.height = StandingHeight;
-            cc.center = new Vector3(0f, StandingHeight * 0.5f, 0f);
-            cc.enabled = true;
+            if (cc != null)
+            {
+                cc.height = StandingHeight;
+                cc.center = new Vector3(0f, StandingHeight * 0.5f, 0f);
+                cc.enabled = shouldEnableCc;
+            }
+
+            remoteTargetPos = spawnPos;
+            remoteTargetYaw = spawnRot.eulerAngles.y;
+            remoteCrouched = false;
+            remoteHorizSpeed = 0f;
+            remoteSprinting = false;
+            hasRemotePose = true;
 
             localYaw = spawnRot.eulerAngles.y;
             localPitch = 0f;
