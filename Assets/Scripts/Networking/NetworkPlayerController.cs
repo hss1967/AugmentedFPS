@@ -326,21 +326,35 @@ namespace AugmentedFPS.Networking
             // Capture one-time inputs cleanly for the next 60Hz tick
             if (Input.GetKeyDown(KeyCode.Space))
             {
-                queuedJump = true;
-                crouchToggleActive = false;
+                if (!IsSliding && (crouchToggleActive || simIsCrouching))
+                {
+                    // Stand up cleanly from crouch without jumping
+                    crouchToggleActive = false;
+                }
+                else
+                {
+                    queuedJump = true;
+                    crouchToggleActive = false;
+                }
             }
-            if (Input.GetKey(KeyCode.LeftShift) && Input.GetAxisRaw("Vertical") > 0.2f && !EvaluateWantAds() && !IsSliding)
+            if (Input.GetKeyDown(KeyCode.LeftShift) && Input.GetAxisRaw("Vertical") > 0.2f && !EvaluateWantAds() && !IsSliding)
             {
                 crouchToggleActive = false;
             }
             if (Input.GetKeyDown(KeyCode.C))
             {
-                if (simIsSprinting && cc.isGrounded && simSlideCooldown <= 0f && !IsSliding)
+                if (IsSliding)
+                {
+                    // Press C during slide -> slide-cancel into crouched stance (true CoD C->C->Space combo!)
+                    queuedSlide = true;
+                    crouchToggleActive = true;
+                }
+                else if (simIsSprinting && cc.isGrounded && simSlideCooldown <= 0f)
                 {
                     queuedSlide = true;
                     crouchToggleActive = false;
                 }
-                else if (!IsSliding)
+                else
                 {
                     crouchToggleActive = !crouchToggleActive;
                 }
@@ -560,7 +574,13 @@ namespace AugmentedFPS.Networking
             simSlideCooldown = Mathf.Max(0f, simSlideCooldown - dt);
             bool grounded = cc.isGrounded;
 
-            if (rd.Slide && grounded && simSlideTimer <= 0f && simSlideCooldown <= 0f && rd.Sprint && wishDir.sqrMagnitude > 0.2f)
+            if (rd.Slide && simSlideTimer > 0f)
+            {
+                // Slide-cancel on pressing C during slide -> remain crouched
+                simSlideTimer = 0f;
+                simIsCrouching = true;
+            }
+            else if (rd.Slide && grounded && simSlideTimer <= 0f && simSlideCooldown <= 0f && rd.Sprint && wishDir.sqrMagnitude > 0.2f)
             {
                 simSlideTimer = slideDuration;
                 simSlideCooldown = slideDuration + slideCooldown;

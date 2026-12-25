@@ -211,12 +211,14 @@ namespace AugmentedFPS.Player
             float speedMult = mods.moveSpeedMultiplier * weaponMoveMult;
 
             bool wantAds = EvaluateWantAds();
-            bool wantSprint = Input.GetKey(KeyCode.LeftShift) && inputZ > 0.2f && !wantAds && !IsSliding;
-            if (wantSprint)
+            bool sprintPressedFresh = Input.GetKeyDown(KeyCode.LeftShift) && inputZ > 0.2f && !wantAds && !IsSliding;
+            if (sprintPressedFresh)
             {
                 adsToggleActive = false;
-                crouchToggleActive = false; // Sprint-to-stand (CoD feel)
+                crouchToggleActive = false; // Fresh Shift press stands up into sprint without breaking C->C slide-cancel
             }
+            bool wantSprint = Input.GetKey(KeyCode.LeftShift) && inputZ > 0.2f && !wantAds && !IsSliding && !crouchToggleActive;
+            if (wantSprint) adsToggleActive = false;
 
             bool cDown = Input.GetKeyDown(KeyCode.C);
             bool ctrlDown = Input.GetKeyDown(KeyCode.LeftControl);
@@ -237,6 +239,13 @@ namespace AugmentedFPS.Player
 
                 if (GameAudio.Instance != null) GameAudio.Instance.PlaySlide();
                 if (weaponController != null) weaponController.NotifySlideStarted();
+            }
+            else if (cDown && IsSliding)
+            {
+                // Press C during slide -> slide-cancel into crouched stance (true CoD C->C->Space combo!)
+                slideTimer = 0f;
+                IsCrouching = true;
+                crouchToggleActive = true;
             }
             else if (cDown && !IsSliding)
             {
@@ -276,9 +285,16 @@ namespace AugmentedFPS.Player
 
                 if (grounded && Input.GetButtonDown("Jump"))
                 {
-                    IsCrouching = false;
-                    crouchToggleActive = false;
-                    velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    if (IsCrouching)
+                    {
+                        // Stand up cleanly from crouch without jumping
+                        IsCrouching = false;
+                        crouchToggleActive = false;
+                    }
+                    else
+                    {
+                        velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    }
                 }
             }
 
