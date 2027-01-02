@@ -282,7 +282,7 @@ namespace AugmentedFPS.Core
             explosionClip = realExplosion != null ? realExplosion : SynthesizeGunshot("Explosion", 0.45f, 90f, 22f, 1.0f, 4.5f);
             reloadClip = realReloadRifle != null ? realReloadRifle : SynthesizeReload("Reload", 0.22f);
             slideClip = realSlideClip != null ? realSlideClip : SynthesizeSlide("Slide", 0.35f);
-            uiClickClip = realUiClickClip != null ? realUiClickClip : SynthesizeUiClick("UIClick", 0.03f);
+            uiClickClip = PrepareRealShot(realUiClickClip, 0.15f) ?? SynthesizeUiClick("UIClick", 0.03f);
             countdownTickClip = realCountdownClip != null ? realCountdownClip : SynthesizeTone("CountdownTick", 0.09f, 520f, 520f);
             roundWinClip = realRoundWinClip != null ? realRoundWinClip : SynthesizeTriad("RoundWin", new[] { 523.25f, 659.25f, 783.99f }, 0.13f);
             roundLoseClip = realRoundLoseClip != null ? realRoundLoseClip : SynthesizeTriad("RoundLose", new[] { 392.0f, 329.63f, 261.63f }, 0.15f);

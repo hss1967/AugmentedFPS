@@ -15,6 +15,7 @@ MonoBehaviour:
   augmentType: 7
   displayName: "\uACBD\uB7C9\uD654 \uD504\uB808\uC784 (SPEED)"
   badgeCode: LGT
-  description: "\uC774\uB3D9 \uC18D\uB3C4, \uC2A4\uD504\uB9B0\uD2B8, \uC2AC\uB77C\uC774\uB529
-    \uC18D\uB3C4\uAC00\n\uBAA8\uB450 +18% \uBE68\uB77C\uC9D1\uB2C8\uB2E4."
-  accentColor: {r: 0.18039216, g: 0.8980392, b: 0.6156863, a: 1}
+  description: "\uC774\uB3D9\xB7\uC9C8\uC8FC\xB7\uC2AC\uB77C\uC774\uB529 \uC18D\uB3C4
+    +13%, \uC810\uD504 \uB192\uC774 +15% \uC99D\uAC00!\n(\uC774\uB3D9\uC18D\uB3C4
+    \uCD5C\uB300 +36% \uC0C1\uD55C)"
+  accentColor: {r: 0.2, g: 0.92, b: 0.66, a: 1}

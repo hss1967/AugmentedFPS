@@ -443,10 +443,11 @@ namespace AugmentedFPS.UI
                 WeaponData w = playerWeapon.CurrentWeapon;
                 weaponTagText.text = w.shortTag;
                 weaponNameText.text = w.weaponName;
+                int maxMag = playerWeapon.EffectiveMagazineSize;
                 ammoText.text = playerWeapon.IsReloading
                     ? "RELOADING..."
-                    : $"{playerWeapon.CurrentAmmo} <size=20>/ {w.magazineSize}</size>";
-                ammoText.color = playerWeapon.CurrentAmmo <= Mathf.Max(1, w.magazineSize / 5)
+                    : $"{playerWeapon.CurrentAmmo} <size=20>/ {maxMag}</size>";
+                ammoText.color = playerWeapon.CurrentAmmo <= Mathf.Max(1, maxMag / 5)
                     ? GamePalette.EnemyTeam
                     : GamePalette.TextLight;
 
@@ -687,16 +688,17 @@ namespace AugmentedFPS.UI
             Text sub = CreateText(titlePanel.transform, "Subtitle", "1v1 GUNFIGHT DUEL  ·  6 WEAPON CLASSES  ·  200 HP  ·  STACKING AUGMENTS", 22, FontStyle.Bold, GamePalette.TextLight, TextAnchor.MiddleCenter);
             SetRect(sub.rectTransform, new Vector2(0.5f, 0.625f), new Vector2(0.5f, 0.625f), Vector2.zero, new Vector2(1150f, 44f));
 
-            // Map selector row (supports switching between Killhouse & Overpass 3-Lane 2F live!)
+            // Map selector row (supports switching live across Killhouse, Overpass 3-Lane 2F, & Industrial Compound!)
             Text mapLbl = CreateText(titlePanel.transform, "MapSelectLabel", "SELECT ARENA MAP / 맵 선택", 16, FontStyle.Bold, GamePalette.TextMuted, TextAnchor.MiddleCenter);
             SetRect(mapLbl.rectTransform, new Vector2(0.5f, 0.555f), new Vector2(0.5f, 0.555f), Vector2.zero, new Vector2(600f, 28f));
 
-            for (int i = 0; i < 2; i++)
+            string[] defaultMapNames = { "KILLHOUSE", "OVERPASS 3-LANE", "INDUSTRIAL COMPOUND" };
+            for (int i = 0; i < 3; i++)
             {
                 int mapIdx = i;
-                float xOff = i == 0 ? -195f : 195f;
-                Button mBtn = CreateButton(titlePanel.transform, $"TitleMapBtn_{i}", i == 0 ? "KILLHOUSE" : "OVERPASS 3-LANE", GamePalette.CardBg, GamePalette.TextLight, 18);
-                SetRect(mBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.495f), new Vector2(0.5f, 0.495f), new Vector2(xOff, 0f), new Vector2(365f, 54f));
+                float xOff = (i - 1) * 345f;
+                Button mBtn = CreateButton(titlePanel.transform, $"TitleMapBtn_{i}", defaultMapNames[i], GamePalette.CardBg, GamePalette.TextLight, 17);
+                SetRect(mBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.495f), new Vector2(0.5f, 0.495f), new Vector2(xOff, 0f), new Vector2(325f, 56f));
                 mBtn.onClick.AddListener(() =>
                 {
                     if (roundManager != null) roundManager.SelectMap(mapIdx);
@@ -1818,7 +1820,8 @@ namespace AugmentedFPS.UI
             {
                 float curHp = lp.SyncedHealth.Value;
                 displayedHealth = Mathf.Lerp(displayedHealth, curHp, dt * 12f);
-                float ratio = Mathf.Clamp01(displayedHealth / 200f);
+                float maxHp = 200f + (lp.augmentLoadout != null ? lp.augmentLoadout.Modifiers.bonusMaxHealth : 0f);
+                float ratio = Mathf.Clamp01(displayedHealth / Mathf.Max(1f, maxHp));
                 healthFillImage.fillAmount = ratio;
                 healthFillImage.color = ratio > 0.35f ? GamePalette.HealthGood : GamePalette.EnemyTeam;
                 healthNumberText.text = Mathf.CeilToInt(curHp).ToString();
@@ -1829,8 +1832,9 @@ namespace AugmentedFPS.UI
                     WeaponData w = wc.CurrentWeapon;
                     weaponTagText.text = w.shortTag;
                     weaponNameText.text = w.weaponName;
-                    ammoText.text = wc.IsReloading ? "RELOADING..." : $"{wc.CurrentAmmo} <size=20>/ {w.magazineSize}</size>";
-                    ammoText.color = wc.CurrentAmmo <= Mathf.Max(1, w.magazineSize / 5) ? GamePalette.EnemyTeam : GamePalette.TextLight;
+                    int maxMag = wc.EffectiveMagazineSize;
+                    ammoText.text = wc.IsReloading ? "RELOADING..." : $"{wc.CurrentAmmo} <size=20>/ {maxMag}</size>";
+                    ammoText.color = wc.CurrentAmmo <= Mathf.Max(1, maxMag / 5) ? GamePalette.EnemyTeam : GamePalette.TextLight;
                     reloadBarRoot.SetActive(wc.IsReloading);
                     if (wc.IsReloading) reloadFillImage.fillAmount = wc.ReloadProgress;
 

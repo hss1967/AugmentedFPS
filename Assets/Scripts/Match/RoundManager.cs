@@ -432,8 +432,18 @@ namespace AugmentedFPS.Match
             Transform pSpawn = swapSides ? spawnPointB : spawnPointA;
             Transform bSpawn = swapSides ? spawnPointA : spawnPointB;
 
-            if (playerHealth != null) playerHealth.ResetHealth();
-            if (botHealth != null) botHealth.ResetHealth();
+            if (playerHealth != null)
+            {
+                float pBonus = playerAugments != null ? playerAugments.Modifiers.bonusMaxHealth : 0f;
+                playerHealth.SetMaxHealth(200f + pBonus);
+                playerHealth.ResetHealth();
+            }
+            if (botHealth != null)
+            {
+                float bBonus = botAugments != null ? botAugments.Modifiers.bonusMaxHealth : 0f;
+                botHealth.SetMaxHealth(200f + bBonus);
+                botHealth.ResetHealth();
+            }
             if (playerWeapon != null) playerWeapon.ResetForRound();
             if (botWeapon != null) botWeapon.ResetForRound();
 

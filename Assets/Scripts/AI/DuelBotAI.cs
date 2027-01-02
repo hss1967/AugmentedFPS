@@ -15,6 +15,7 @@ namespace AugmentedFPS.AI
         public Transform targetPlayer;
         public Transform eyePoint;
         public Transform visualRoot;
+        public TacticalCharacterAnimator characterAnimator;
         public WeaponController weaponController;
         public HealthComponent healthComponent;
         public AugmentLoadout augmentLoadout;
@@ -24,7 +25,7 @@ namespace AugmentedFPS.AI
         public float baseMoveSpeed = 5.3f;
         public float aimSpreadDegrees = 3.2f;
         public float reactionDelay = 0.24f;
-        public float detectionRange = 72f;
+        public float detectionRange = 105f;
 
         public bool CombatEnabled { get; set; }
 
@@ -43,6 +44,8 @@ namespace AugmentedFPS.AI
         private Vector3 lastStuckCheckPos;
         private Vector3 lastSeenPlayerPos;
         private bool hasLastSeen;
+        private Vector3 lastFramePos;
+        private float botAimPitch;
         private Renderer[] bodyRenderers;
         private Color[] originalColors;
 
@@ -52,21 +55,36 @@ namespace AugmentedFPS.AI
             if (weaponController == null) weaponController = GetComponent<WeaponController>();
             if (healthComponent == null) healthComponent = GetComponent<HealthComponent>();
             if (augmentLoadout == null) augmentLoadout = GetComponent<AugmentLoadout>();
+            if (characterAnimator == null && visualRoot != null)
+                characterAnimator = visualRoot.GetComponentInChildren<TacticalCharacterAnimator>(true);
 
             if (healthComponent != null)
                 healthComponent.OnDamaged += HandleDamaged;
+            if (weaponController != null)
+                weaponController.OnWeaponEquipped += HandleBotWeaponEquipped;
 
             ApplyDifficultySettings();
             GameSettings.OnChanged += ApplyDifficultySettings;
 
             CacheRenderers();
+            lastFramePos = transform.position;
         }
 
         private void OnDestroy()
         {
             if (healthComponent != null)
                 healthComponent.OnDamaged -= HandleDamaged;
+            if (weaponController != null)
+                weaponController.OnWeaponEquipped -= HandleBotWeaponEquipped;
             GameSettings.OnChanged -= ApplyDifficultySettings;
+        }
+
+        private void HandleBotWeaponEquipped(WeaponData w)
+        {
+            if (characterAnimator == null) return;
+            Transform mz = characterAnimator.SetEquippedWeapon(w);
+            if (mz != null && weaponController != null)
+                weaponController.worldMuzzleFallback = mz;
         }
 
         private void ApplyDifficultySettings()
@@ -119,16 +137,25 @@ namespace AugmentedFPS.AI
             if (tacticalWaypoints != null && tacticalWaypoints.Length > 0)
                 currentWaypointIndex = Random.Range(0, tacticalWaypoints.Length);
             cc.enabled = true;
+            lastFramePos = pos;
+            botAimPitch = 0f;
             if (visualRoot != null)
             {
                 visualRoot.gameObject.SetActive(true);
                 visualRoot.localPosition = Vector3.zero;
+            }
+            if (characterAnimator != null)
+            {
+                characterAnimator.ResetPose();
+                if (weaponController != null && weaponController.CurrentWeapon != null)
+                    HandleBotWeaponEquipped(weaponController.CurrentWeapon);
             }
         }
 
         private void HandleDamaged(float dmg, Vector3 dir, bool headshot)
         {
             hitFlashTimer = 0.11f;
+            if (characterAnimator != null) characterAnimator.TriggerHitFlash(0.11f);
             // React quickly when hit
             if (targetPlayer != null)
             {
@@ -293,6 +320,13 @@ namespace AugmentedFPS.AI
                 }
             }
 
+            // Track vertical aim pitch for natural upper-body & head aiming animation
+            Vector3 toLook = lookTarget - eyePos;
+            float horizLookDist = new Vector2(toLook.x, toLook.z).magnitude;
+            float targetPitch = horizLookDist > 0.25f ? -Mathf.Atan2(toLook.y, horizLookDist) * Mathf.Rad2Deg : 0f;
+            botAimPitch = Mathf.Lerp(botAimPitch, Mathf.Clamp(targetPitch, -45f, 45f), dt * 10f);
+
+            int ammoBefore = weaponController != null ? weaponController.CurrentAmmo : 0;
             if (weaponController != null)
             {
                 weaponController.TickWeapon(
@@ -307,6 +341,15 @@ namespace AugmentedFPS.AI
                     eyePos,
                     fireDir,
                     out _);
+                if (characterAnimator != null && weaponController.CurrentAmmo < ammoBefore)
+                    characterAnimator.TriggerFireKick(1f);
+            }
+
+            if (characterAnimator != null)
+            {
+                characterAnimator.isSprinting = !hasDirectLos && moveDir.sqrMagnitude > 0.2f;
+                characterAnimator.isReloading = weaponController != null && weaponController.IsReloading;
+                characterAnimator.aimPitch = botAimPitch;
             }
         }
 
@@ -407,7 +450,24 @@ namespace AugmentedFPS.AI
         private void UpdateVisualLife(float dt)
         {
             if (visualRoot == null) return;
-            // Subtle idle breathing bob so the bot never looks like a statue
+
+            if (characterAnimator != null)
+            {
+                Vector3 actualVel = dt > 0.0001f ? (transform.position - lastFramePos) / dt : Vector3.zero;
+                lastFramePos = transform.position;
+                bool alive = healthComponent == null || healthComponent.IsAlive;
+                characterAnimator.worldVelocity = CombatEnabled && alive ? actualVel : Vector3.zero;
+                characterAnimator.isGrounded = cc == null || cc.isGrounded;
+                characterAnimator.isDead = !alive;
+                if (!CombatEnabled || !alive)
+                {
+                    characterAnimator.isSprinting = false;
+                    characterAnimator.isReloading = false;
+                }
+                return;
+            }
+
+            // Fallback bob for legacy primitive visuals
             float bob = Mathf.Sin(Time.time * 3.8f) * 0.025f;
             visualRoot.localPosition = new Vector3(0f, bob, 0f);
 

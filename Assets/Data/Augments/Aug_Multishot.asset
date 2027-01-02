@@ -15,6 +15,7 @@ MonoBehaviour:
   augmentType: 2
   displayName: "\uD655\uC0B0 \uC0AC\uACA9 (MULTISHOT)"
   badgeCode: MLT
-  description: "\uBC1C\uC0AC \uC2DC \uD0C4\uD658\uC774 +1\uBC1C \uCD94\uAC00 \uBC1C\uC0AC\uB429\uB2C8\uB2E4.\n\uB3C4\uD0C4\xB7\uC0F7\uAC74\xB7\uD761\uD608\uACFC
-    \uAC15\uB825\uD55C \uC2DC\uB108\uC9C0\uB97C \uB0C5\uB2C8\uB2E4."
-  accentColor: {r: 1, g: 0.8784314, b: 0.4, a: 1}
+  description: "\uB2E8\uBC1C \uCD1D\uAE30 \uD0C4\uD658 +1\uBC1C(\uBC1C\uB2F9 65%
+    \uD53C\uD574, \uC804\uD0C4 \uBA85\uC911 \uC2DC 130%),\n\uC0F7\uAC74\uC740 \uD3A0\uB9BF
+    +2\uBC1C\uC774 \uCD94\uAC00 \uBC1C\uC0AC\uB429\uB2C8\uB2E4."
+  accentColor: {r: 1, g: 0.88, b: 0.4, a: 1}

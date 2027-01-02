@@ -15,7 +15,7 @@ MonoBehaviour:
   augmentType: 4
   displayName: "\uC2AC\uB77C\uC774\uB4DC \uACFC\uCDA9\uC804 (SLIDE)"
   badgeCode: SLD
-  description: "\uC2AC\uB77C\uC774\uB529 \uC2DC \uC989\uC2DC \uD0C4\uCC3D\uC774 \uC644\uC804
-    \uC7AC\uC7A5\uC804\uB418\uBA70\n2.6\uCD08\uAC04 \uC5F0\uC0AC\uB825\uC774 +30%
-    \uC99D\uAC00\uD569\uB2C8\uB2E4."
-  accentColor: {r: 0.18039216, g: 0.8980392, b: 0.6156863, a: 1}
+  description: "\uC2AC\uB77C\uC774\uB529 \uC2DC \uC989\uC2DC \uC644\uC804 \uC7AC\uC7A5\uC804\uB418\uBA70
+    2.2\uCD08\uAC04 \uC5F0\uC0AC\uB825 +22%!\n(\uC7AC\uBC1C\uB3D9 \uB300\uAE30\uC2DC\uAC04
+    4\uCD08)"
+  accentColor: {r: 0.18, g: 0.9, b: 0.62, a: 1}

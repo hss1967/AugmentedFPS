@@ -34,21 +34,22 @@ MonoBehaviour:
   recoilPitch: 1.45
   recoilYaw: 0.65
   recoilKickback: 0.068
-  customGunPrefab: {fileID: 0}
+  customGunPrefab: {fileID: 6162327649275947847, guid: f70bd866c48a70144b80c1a5fc90a475, type: 3}
   customGunMaterial: {fileID: 0}
   customGunEulerOffset: {x: 0, y: 0, z: 0}
-  customGunTargetLength: 0.85
-  hideSubmeshNames: []
-  muzzleHeightRatio: 0.68
-  customOpticPrefab: {fileID: 0}
+  customGunTargetLength: 0.94
+  hideSubmeshNames:
+  - IronSights
+  muzzleHeightRatio: 0.72
+  customOpticPrefab: {fileID: 919132149155446097, guid: 575b6aa7dd11f954e985266897aadfd2, type: 3}
   customOpticTargetLength: 0.095
-  customOpticEulerOffset: {x: 0, y: 0, z: 0}
-  customOpticRailOffset: {x: 0, y: 0, z: -0.04}
-  customEyeReliefZ: 0.23
+  customOpticEulerOffset: {x: 0, y: 180, z: 0}
+  customOpticRailOffset: {x: 0, y: -0.012, z: -0.07}
+  customEyeReliefZ: 0.22
   bodyScale: {x: 0.115, y: 0.135, z: 0.56}
   barrelScale: {x: 0.04, y: 0.04, z: 0.42}
   magScale: {x: 0.13, y: 0.14, z: 0.16}
   hasTopScope: 0
   hasDrumMag: 1
-  hipOffset: {x: 0.27, y: -0.24, z: 0.48}
+  hipOffset: {x: 0.24, y: -0.2, z: 0.36}
   adsOffset: {x: 0, y: -0.165, z: 0.35}

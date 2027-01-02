@@ -34,23 +34,27 @@ namespace AugmentedFPS.Combat
             ShotReport report = default;
             if (weapon == null) return report;
 
-            int totalPellets = Mathf.Max(1, weapon.pelletsPerShot + mods.extraProjectiles);
+            bool isShotgun = weapon.pelletsPerShot > 1;
+            int totalPellets = Mathf.Max(1, weapon.pelletsPerShot + (isShotgun ? mods.extraShotgunPellets : mods.extraProjectiles));
+            float pelletDamageScale = (!isShotgun && mods.extraProjectiles > 0) ? mods.multishotDamageScale : 1f;
+
             float effectiveSpread = spreadDeg;
-            if (mods.extraProjectiles > 0 && weapon.pelletsPerShot == 1)
+            if (mods.extraProjectiles > 0 && !isShotgun)
             {
-                // Add slight fan spread when Multishot adds extra bullets to precision guns
-                effectiveSpread = Mathf.Max(effectiveSpread, 1.35f);
+                // Distinct tactical burst fan spread when Multishot adds extra bullets to precision guns
+                effectiveSpread = Mathf.Max(effectiveSpread, 1.65f);
             }
 
             List<Vector3> tracerPoints = new List<Vector3>(8);
 
             for (int p = 0; p < totalPellets; p++)
             {
-                Vector3 dir = ApplySpread(forward, p == 0 && totalPellets > 1 && weapon.pelletsPerShot == 1 ? spreadDeg : effectiveSpread);
+                Vector3 dir = ApplySpread(forward, p == 0 && totalPellets > 1 && !isShotgun ? spreadDeg : effectiveSpread);
                 TraceSingleProjectile(
                     shooter,
                     weapon,
                     mods,
+                    pelletDamageScale,
                     rayOrigin,
                     visualMuzzlePos,
                     dir,
@@ -71,6 +75,7 @@ namespace AugmentedFPS.Combat
             HealthComponent shooter,
             WeaponData weapon,
             CombatModifiers mods,
+            float pelletDamageScale,
             Vector3 rayOrigin,
             Vector3 visualMuzzlePos,
             Vector3 direction,
@@ -83,7 +88,9 @@ namespace AugmentedFPS.Combat
 
             Vector3 currentOrigin = rayOrigin;
             Vector3 currentDir = direction.normalized;
-            float remainingDist = weapon.range;
+            float maxRange = weapon.range * Mathf.Max(0.5f, mods.rangeMultiplier);
+            float remainingDist = maxRange;
+            float traveledDist = 0f;
             int bouncesRemaining = mods.extraBounces;
             int piercesRemaining = mods.extraPierces;
             int bouncesDone = 0;
@@ -138,12 +145,23 @@ namespace AugmentedFPS.Combat
                 lastImpactPos = chosenHit.point;
                 hadImpact = true;
                 remainingDist -= chosenHit.distance;
+                traveledDist += chosenHit.distance;
 
                 Hitbox hitbox = chosenHit.collider.GetComponent<Hitbox>();
                 if (hitbox != null && hitbox.owner != null && hitbox.owner != shooter)
                 {
-                    float dmg = weapon.damage * (1f + bouncesDone * mods.bounceDamageBonusPerHit);
-                    if (hitbox.isHeadshot) dmg *= weapon.headshotMultiplier;
+                    float dmg = weapon.damage * pelletDamageScale * Mathf.Max(0.5f, mods.damageMultiplier);
+                    dmg *= (1f + bouncesDone * mods.bounceDamageBonusPerHit);
+
+                    // Longshot Optics distance ramp (0% below 18m -> full bonus at 55m+)
+                    if (mods.longshotMaxBonus > 0f && traveledDist > 18f)
+                    {
+                        float longT = Mathf.Clamp01((traveledDist - 18f) / 37f);
+                        dmg *= (1f + mods.longshotMaxBonus * longT);
+                    }
+
+                    if (hitbox.isHeadshot)
+                        dmg *= weapon.headshotMultiplier * Mathf.Max(1f, mods.headshotBonusMultiplier);
 
                     bool killed = hitbox.owner.TakeDamage(dmg, currentDir, hitbox.isHeadshot);
                     report.hitTarget = true;
@@ -167,12 +185,13 @@ namespace AugmentedFPS.Combat
                 ImpactSurfaceType surface = CombatVfxLibrary.ClassifySurface(chosenHit.collider);
                 if (piercesRemaining > 0)
                 {
-                    // Try to find the exit point on the far side of this cover (up to 2.2m thick)
-                    Ray backRay = new Ray(chosenHit.point + currentDir * 2.2f, -currentDir);
-                    if (chosenHit.collider.Raycast(backRay, out RaycastHit exitHit, 2.2f))
+                    float maxThick = Mathf.Max(2.0f, mods.pierceMaxThickness);
+                    // Try to find the exit point on the far side of this cover
+                    Ray backRay = new Ray(chosenHit.point + currentDir * (maxThick + 0.2f), -currentDir);
+                    if (chosenHit.collider.Raycast(backRay, out RaycastHit exitHit, maxThick + 0.2f))
                     {
                         float thickness = Vector3.Distance(chosenHit.point, exitHit.point);
-                        if (thickness < 2.0f)
+                        if (thickness < maxThick)
                         {
                             piercesRemaining--;
                             TracerVfx.SpawnSparkBurst(chosenHit.point, chosenHit.normal, GamePalette.PlayerTeam, 4, 0.05f);
@@ -184,6 +203,7 @@ namespace AugmentedFPS.Combat
                             }
                             currentOrigin = exitHit.point + currentDir * 0.04f;
                             remainingDist -= (thickness + 0.04f);
+                            traveledDist += (thickness + 0.04f);
                             continue;
                         }
                     }

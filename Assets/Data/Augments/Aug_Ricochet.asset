@@ -15,6 +15,6 @@ MonoBehaviour:
   augmentType: 0
   displayName: "\uB3C4\uD0C4 \uD0C4\uD658 (RICOCHET)"
   badgeCode: RIC
-  description: "\uD0C4\uD658\uC774 \uBCBD\uC5D0 +2\uD68C \uD295\uAE41\uB2C8\uB2E4.\n\uBCBD\uC5D0
+  description: "\uD0C4\uD658\uC774 \uBCBD\uACFC \uBC14\uB2E5\uC5D0 +2\uD68C \uD295\uAE41\uB2C8\uB2E4.\n\uBCBD\uC5D0
     \uD295\uAE38 \uB54C\uB9C8\uB2E4 \uD53C\uD574\uB7C9\uC774 +25% \uC99D\uD3ED\uB429\uB2C8\uB2E4."
-  accentColor: {r: 1, g: 0.7019608, b: 0, a: 1}
+  accentColor: {r: 1, g: 0.7, b: 0, a: 1}

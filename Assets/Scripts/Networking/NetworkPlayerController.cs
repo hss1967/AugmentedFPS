@@ -65,6 +65,7 @@ namespace AugmentedFPS.Networking
         public Transform cameraPivot;
         public Transform viewModelMount;
         public GameObject thirdPersonVisuals;
+        public TacticalCharacterAnimator characterAnimator;
         public Transform remoteMuzzlePoint;
 
         [Header("Components")]
@@ -130,8 +131,10 @@ namespace AugmentedFPS.Networking
         private float remoteTargetYaw;
         private bool hasRemotePose;
         private bool remoteCrouched;
+        private bool remoteSliding;
         private float remoteHorizSpeed;
         private bool remoteSprinting;
+        private Vector3 lastVisualWorldPos;
         private Renderer[] thirdPersonRenderers;
         private Color[] originalThirdPersonColors;
 
@@ -156,6 +159,8 @@ namespace AugmentedFPS.Networking
 
             if (thirdPersonVisuals != null)
             {
+                if (characterAnimator == null)
+                    characterAnimator = thirdPersonVisuals.GetComponentInChildren<TacticalCharacterAnimator>(true);
                 thirdPersonRenderers = thirdPersonVisuals.GetComponentsInChildren<Renderer>(true);
                 originalThirdPersonColors = new Color[thirdPersonRenderers.Length];
                 for (int i = 0; i < thirdPersonRenderers.Length; i++)
@@ -164,6 +169,7 @@ namespace AugmentedFPS.Networking
                         originalThirdPersonColors[i] = thirdPersonRenderers[i].sharedMaterial.color;
                 }
             }
+            lastVisualWorldPos = transform.position;
         }
 
         private void OnDestroy()
@@ -301,8 +307,25 @@ namespace AugmentedFPS.Networking
                     }
                 }
 
-                // Visually lower 3rd-person soldier model when enemy crouches or slides
-                if (thirdPersonVisuals != null)
+                // Drive articulated 3D Tactical Operator animations for remote opponent!
+                if (characterAnimator != null)
+                {
+                    Vector3 estVel = dt > 0.0001f ? (transform.position - lastVisualWorldPos) / dt : Vector3.zero;
+                    lastVisualWorldPos = transform.position;
+                    bool slidingNow = IsServerStarted ? (simSlideTimer > 0f) : remoteSliding;
+                    bool crouchedNow = IsServerStarted ? simIsCrouching : remoteCrouched;
+                    bool sprintingNow = IsServerStarted ? simIsSprinting : remoteSprinting;
+                    bool groundedNow = IsServerStarted ? (cc == null || cc.isGrounded) : (Mathf.Abs(estVel.y) < 1.2f);
+
+                    characterAnimator.worldVelocity = estVel;
+                    characterAnimator.isGrounded = groundedNow;
+                    characterAnimator.isSliding = slidingNow;
+                    characterAnimator.isCrouching = crouchedNow && !slidingNow;
+                    characterAnimator.isSprinting = sprintingNow;
+                    characterAnimator.aimPitch = remotePitch;
+                    characterAnimator.isDead = SyncedHealth.Value <= 0f;
+                }
+                else if (thirdPersonVisuals != null)
                 {
                     bool crouchedNow = IsServerStarted ? (simIsCrouching || simSlideTimer > 0f) : remoteCrouched;
                     Vector3 s = thirdPersonVisuals.transform.localScale;
@@ -474,7 +497,8 @@ namespace AugmentedFPS.Networking
                     transform.position,
                     transform.eulerAngles.y,
                     IsOwner ? localPitch : remotePitch,
-                    simIsCrouching || simSlideTimer > 0f,
+                    simIsCrouching,
+                    simSlideTimer > 0f,
                     NormalizedMoveSpeed * sprintSpeed,
                     simIsSprinting,
                     Channel.Unreliable);
@@ -493,6 +517,7 @@ namespace AugmentedFPS.Networking
             float yaw,
             float pitch,
             bool crouched,
+            bool sliding,
             float horizSpeed,
             bool sprinting,
             Channel channel = Channel.Unreliable)
@@ -501,6 +526,7 @@ namespace AugmentedFPS.Networking
             remoteTargetYaw = yaw;
             remotePitch = pitch;
             remoteCrouched = crouched;
+            remoteSliding = sliding;
             remoteHorizSpeed = horizSpeed;
             remoteSprinting = sprinting;
             hasRemotePose = true;
@@ -595,7 +621,7 @@ namespace AugmentedFPS.Networking
             if (rd.Jump && grounded)
             {
                 simSlideTimer = 0f;
-                simVerticalVel = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                simVerticalVel = Mathf.Sqrt((jumpHeight * mods.jumpHeightMultiplier) * -2f * gravity);
             }
 
             Vector3 horizMove;
@@ -722,6 +748,9 @@ namespace AugmentedFPS.Networking
         [ObserversRpc(ExcludeOwner = true)]
         private void ObserversPlayRemoteShot(Vector3 muzzlePos, Vector3 dir, int categoryInt)
         {
+            if (characterAnimator != null)
+                characterAnimator.TriggerFireKick(1f);
+
             if (GameAudio.Instance != null)
                 GameAudio.Instance.PlayGunshot((WeaponCategory)categoryInt, muzzlePos, isLocalPlayer: false);
 
@@ -771,7 +800,8 @@ namespace AugmentedFPS.Networking
         [Server]
         public void ServerResetForRound(Vector3 spawnPos, Quaternion spawnRot)
         {
-            healthComponent.SetMaxHealth(200f);
+            float bonusHp = augmentLoadout != null ? augmentLoadout.Modifiers.bonusMaxHealth : 0f;
+            healthComponent.SetMaxHealth(200f + bonusHp);
             healthComponent.ResetHealth();
             SyncedHealth.Value = healthComponent.MaxHealth;
             if (lagHistory != null) lagHistory.ClearHistory();
@@ -803,10 +833,13 @@ namespace AugmentedFPS.Networking
 
             remoteTargetPos = spawnPos;
             remoteTargetYaw = spawnRot.eulerAngles.y;
+            lastVisualWorldPos = spawnPos;
             remoteCrouched = false;
+            remoteSliding = false;
             remoteHorizSpeed = 0f;
             remoteSprinting = false;
             hasRemotePose = true;
+            if (characterAnimator != null) characterAnimator.ResetPose();
 
             localYaw = spawnRot.eulerAngles.y;
             localPitch = 0f;
@@ -861,11 +894,17 @@ namespace AugmentedFPS.Networking
                 else
                 {
                     hitFlashTimer = 0.12f;
+                    if (characterAnimator != null) characterAnimator.TriggerHitFlash(0.12f);
                 }
             }
 
-            if (!IsOwner && thirdPersonVisuals != null)
-                thirdPersonVisuals.SetActive(next > 0f);
+            if (!IsOwner)
+            {
+                if (characterAnimator != null)
+                    characterAnimator.isDead = next <= 0f;
+                else if (thirdPersonVisuals != null)
+                    thirdPersonVisuals.SetActive(next > 0f);
+            }
         }
 
         private void EquipWeaponLocal(int idx)
@@ -880,6 +919,15 @@ namespace AugmentedFPS.Networking
                         ServerSetOptic((int)myOpt);
                 }
                 weaponController.EquipWeapon(w);
+                if (!IsOwner && characterAnimator != null)
+                {
+                    Transform mz = characterAnimator.SetEquippedWeapon(w);
+                    if (mz != null)
+                    {
+                        remoteMuzzlePoint = mz;
+                        weaponController.worldMuzzleFallback = mz;
+                    }
+                }
             }
         }
 
@@ -892,7 +940,7 @@ namespace AugmentedFPS.Networking
 
         private void UpdateRemoteHitFlash(float dt)
         {
-            if (IsOwner || thirdPersonRenderers == null) return;
+            if (IsOwner || characterAnimator != null || thirdPersonRenderers == null) return;
             if (hitFlashTimer > 0f)
             {
                 hitFlashTimer -= dt;

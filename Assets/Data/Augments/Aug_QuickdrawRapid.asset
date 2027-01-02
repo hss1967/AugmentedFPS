@@ -15,6 +15,6 @@ MonoBehaviour:
   augmentType: 5
   displayName: "\uD035\uB4DC\uB85C\uC6B0 & \uC18D\uC0AC (RAPID)"
   badgeCode: QDR
-  description: "\uC5F0\uC0AC\uB825 +20%, \uC870\uC900(ADS) \uC18D\uB3C4 +40%,\n\uC7AC\uC7A5\uC804
-    \uC2DC\uAC04 -20% \uBE68\uB77C\uC9D1\uB2C8\uB2E4."
-  accentColor: {r: 0.16078432, g: 0.7137255, b: 0.9647059, a: 1}
+  description: "\uC5F0\uC0AC\uB825 +14%, \uC815\uC870\uC900(ADS) \uC18D\uB3C4 +30%,\n\uC7AC\uC7A5\uC804
+    \uC2DC\uAC04 -15% \uBE68\uB77C\uC9D1\uB2C8\uB2E4."
+  accentColor: {r: 0.24, g: 0.78, b: 1, a: 1}

@@ -94,6 +94,18 @@ namespace AugmentedFPS.Combat
             }
         }
 
+        public int EffectiveMagazineSize
+        {
+            get
+            {
+                if (CurrentWeapon == null) return 0;
+                CombatModifiers mods = augmentLoadout != null ? augmentLoadout.Modifiers : CombatModifiers.Identity;
+                return Mathf.Max(1, Mathf.RoundToInt(CurrentWeapon.magazineSize * Mathf.Max(0.5f, mods.magazineSizeMultiplier)));
+            }
+        }
+
+        private float slideOverchargeCooldownTimer;
+
         public void EquipWeapon(WeaponData weapon)
         {
             if (weapon == null) return;
@@ -101,7 +113,7 @@ namespace AugmentedFPS.Combat
             ActiveOptic = isLocalPlayer
                 ? WeaponCustomization.GetOptic(weapon.category)
                 : WeaponCustomization.GetDefaultOptic(weapon.category);
-            CurrentAmmo = weapon.magazineSize;
+            CurrentAmmo = EffectiveMagazineSize;
             IsReloading = false;
             reloadTimer = 0f;
             ReloadProgress = 0f;
@@ -125,13 +137,14 @@ namespace AugmentedFPS.Combat
         {
             if (CurrentWeapon != null)
             {
-                CurrentAmmo = CurrentWeapon.magazineSize;
+                CurrentAmmo = EffectiveMagazineSize;
             }
             IsReloading = false;
             reloadTimer = 0f;
             ReloadProgress = 0f;
             fireCooldown = 0f;
             overchargeTimer = 0f;
+            slideOverchargeCooldownTimer = 0f;
             adsRawBlend = 0f;
             AdsBlend = 0f;
             IsHoldingBreath = false;
@@ -167,12 +180,13 @@ namespace AugmentedFPS.Combat
         {
             if (augmentLoadout == null || CurrentWeapon == null) return;
             CombatModifiers mods = augmentLoadout.Modifiers;
-            if (!mods.slideOvercharge) return;
+            if (!mods.slideOvercharge || slideOverchargeCooldownTimer > 0f) return;
 
-            CurrentAmmo = CurrentWeapon.magazineSize;
+            CurrentAmmo = EffectiveMagazineSize;
             IsReloading = false;
             ReloadProgress = 0f;
-            overchargeTimer = 2.6f;
+            overchargeTimer = 2.2f;
+            slideOverchargeCooldownTimer = 4.0f;
 
             if (isLocalPlayer && GameAudio.Instance != null)
                 GameAudio.Instance.PlayReload(CurrentWeapon.category);
@@ -181,7 +195,7 @@ namespace AugmentedFPS.Combat
         public void StartReload()
         {
             if (CurrentWeapon == null || IsReloading) return;
-            if (CurrentAmmo >= CurrentWeapon.magazineSize) return;
+            if (CurrentAmmo >= EffectiveMagazineSize) return;
 
             CombatModifiers mods = augmentLoadout != null ? augmentLoadout.Modifiers : CombatModifiers.Identity;
             IsReloading = true;
@@ -212,6 +226,7 @@ namespace AugmentedFPS.Combat
 
             if (fireCooldown > 0f) fireCooldown -= dt;
             if (overchargeTimer > 0f) overchargeTimer -= dt;
+            if (slideOverchargeCooldownTimer > 0f) slideOverchargeCooldownTimer -= dt;
             if (muzzleFlashTimer > 0f)
             {
                 muzzleFlashTimer -= dt;
@@ -226,7 +241,7 @@ namespace AugmentedFPS.Combat
                 ReloadProgress = Mathf.Clamp01(1f - (reloadTimer / totalReload));
                 if (reloadTimer <= 0f)
                 {
-                    CurrentAmmo = CurrentWeapon.magazineSize;
+                    CurrentAmmo = EffectiveMagazineSize;
                     IsReloading = false;
                     ReloadProgress = 0f;
                 }
@@ -280,7 +295,9 @@ namespace AugmentedFPS.Combat
             float rofMult = mods.fireRateMultiplier + (overchargeTimer > 0f ? mods.slideOverchargeBonusRof : 0f);
             fireCooldown = CurrentWeapon.SecondsBetweenShots / Mathf.Max(0.25f, rofMult);
 
-            float spread = Mathf.Lerp(CurrentWeapon.hipSpreadDeg, CurrentWeapon.adsSpreadDeg, AdsBlend);
+            float hipSp = CurrentWeapon.hipSpreadDeg * Mathf.Max(0.25f, mods.hipSpreadMultiplier);
+            float adsSp = CurrentWeapon.adsSpreadDeg * Mathf.Max(0.20f, mods.adsSpreadMultiplier);
+            float spread = Mathf.Lerp(hipSp, adsSp, AdsBlend);
             if (!isSliding)
                 spread += moveSpeedNormalized * Mathf.Lerp(1.1f, 0.14f, AdsBlend);
             else
@@ -339,7 +356,7 @@ namespace AugmentedFPS.Combat
                     GameAudio.Instance.PlayHitmarker(report.headshot, report.killedTarget);
             }
 
-            float adsRecoilScale = Mathf.Lerp(1f, 0.68f, AdsBlend);
+            float adsRecoilScale = Mathf.Lerp(1f, 0.68f, AdsBlend) * Mathf.Max(0.35f, mods.recoilMultiplier);
             float yaw = UnityEngine.Random.Range(-CurrentWeapon.recoilYaw, CurrentWeapon.recoilYaw) * adsRecoilScale;
             float pitch = CurrentWeapon.recoilPitch * adsRecoilScale;
             recoilKickDegrees = new Vector2(yaw, pitch);
@@ -837,14 +854,26 @@ namespace AugmentedFPS.Combat
             gunInst.transform.localRotation = Quaternion.Euler(weapon.customGunEulerOffset);
             gunInst.transform.localScale = Vector3.one;
 
-            // Strip any colliders; hide carry handle ONLY when mounting an optic (keep carry handle for Iron Sights!)
+            // Strip any colliders; manage DefaultScope & removable iron sights cleanly!
             foreach (Collider col in gunInst.GetComponentsInChildren<Collider>(true))
                 Destroy(col);
+
+            Transform builtInScope = null;
+            foreach (Transform child in gunInst.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name.Equals("DefaultScope", StringComparison.OrdinalIgnoreCase))
+                    builtInScope = child;
+            }
+
+            bool useBuiltInSniperScope = (builtInScope != null && optic == OpticType.SniperScope);
+            if (builtInScope != null)
+                builtInScope.gameObject.SetActive(useBuiltInSniperScope);
 
             if (optic != OpticType.None && weapon.hideSubmeshNames != null && weapon.hideSubmeshNames.Length > 0)
             {
                 foreach (Transform child in gunInst.GetComponentsInChildren<Transform>(true))
                 {
+                    if (useBuiltInSniperScope && child == builtInScope) continue;
                     for (int h = 0; h < weapon.hideSubmeshNames.Length; h++)
                     {
                         if (!string.IsNullOrEmpty(weapon.hideSubmeshNames[h]) &&
@@ -872,13 +901,23 @@ namespace AugmentedFPS.Combat
 
             Bounds finalGunBounds = ComputeLocalBounds(viewModelRoot.transform, gunInst);
 
-            // Apply dedicated PBR gun material if assigned, else fallback to 2K PBR gunmetal / polymer materials
+            // Apply dedicated PBR gun material if assigned, else preserve curated Mat_* PBR materials
             ApplyWeaponPbrMaterials(gunInst, weapon.customGunMaterial);
 
-            // Attach the player's chosen Gunsmith optic (None / EXPS3 Holo / Micro Red-Dot / ACOG / Sniper Scope)
-            float railY = finalGunBounds.max.y + weapon.customOpticRailOffset.y;
-            float opticZ = weapon.customOpticRailOffset.z;
-            AttachChosenOpticOnRail(weapon, optic, railY, opticZ, finalGunBounds.max.z - 0.08f, finalGunBounds);
+            if (useBuiltInSniperScope)
+            {
+                // Zero cleanly onto the AX50's built-in 3D Schmidt & Bender PM II scope!
+                Bounds scopeBounds = ComputeLocalBounds(viewModelRoot.transform, builtInScope.gameObject);
+                sightEyeReliefZ = 0.14f;
+                SetSightAnchor(new Vector3(scopeBounds.center.x, Mathf.Lerp(scopeBounds.min.y, scopeBounds.max.y, 0.56f), scopeBounds.min.z + 0.04f));
+            }
+            else
+            {
+                // Attach the player's chosen Gunsmith optic (None / EXPS3 Holo / Micro Red-Dot / ACOG / Sniper Scope)
+                float railY = finalGunBounds.max.y + weapon.customOpticRailOffset.y;
+                float opticZ = weapon.customOpticRailOffset.z;
+                AttachChosenOpticOnRail(weapon, optic, railY, opticZ, finalGunBounds.max.z - 0.08f, finalGunBounds);
+            }
 
             // Place MuzzlePoint cleanly at the front barrel tip (+Z max)
             if (attachRuntimeMuzzleVfx)
@@ -985,7 +1024,7 @@ namespace AugmentedFPS.Combat
                         changed = true;
                         continue;
                     }
-                    if (mats[i] != null && mats[i].mainTexture != null) continue;
+                    if (mats[i] != null && (mats[i].mainTexture != null || mats[i].name.StartsWith("Mat_", StringComparison.OrdinalIgnoreCase))) continue;
                     // Differentiate polymer furniture (stock, grip, handguard, mag) vs steel receiver/bolt/barrel
                     if (n.Contains("priklad") || n.Contains("ruchka") || n.Contains("tzevyo") || n.Contains("mag") || n.Contains("grip") || n.Contains("stock"))
                         mats[i] = gunPolymerMat;

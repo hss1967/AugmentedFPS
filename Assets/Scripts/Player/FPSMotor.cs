@@ -265,7 +265,7 @@ namespace AugmentedFPS.Player
                     slideTimer = 0f;
                     IsCrouching = false;
                     crouchToggleActive = false;
-                    velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    velocity.y = Mathf.Sqrt((jumpHeight * mods.jumpHeightMultiplier) * -2f * gravity);
                 }
             }
             else if (!startedSlide)
@@ -293,7 +293,7 @@ namespace AugmentedFPS.Player
                     }
                     else
                     {
-                        velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                        velocity.y = Mathf.Sqrt((jumpHeight * mods.jumpHeightMultiplier) * -2f * gravity);
                     }
                 }
             }
